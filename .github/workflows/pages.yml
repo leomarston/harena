@@ -1,0 +1,38 @@
+name: Deploy Harena offline edition
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: harena-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract recovered source
+        run: |
+          echo '7828a4d189240fdd8f23c7df9d7857fc36ae7526ebf0e7e24d52f979e5c2ed35  Harena-offline-source.zip' | sha256sum -c
+          mkdir _site
+          unzip -q Harena-offline-source.zip -d _site
+          for f in _site/js/*.js; do node --check "$f"; done
+          test -f _site/assets/anim.json
+          test -f _site/assets/three-170.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
